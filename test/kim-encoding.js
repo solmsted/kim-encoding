@@ -3,7 +3,7 @@ import {
 } from 'node:buffer';
 import _chai from 'isotropic-dev-dependencies/lib/chai.js';
 import _kimEncoding from '../lib/kim-encoding.js';
-import _mocha from 'isotropic-dev-dependencies/lib/mocha.js';
+import _test from 'node:test';
 
 const _kimBase64StringByBigIntMap = new Map([[
         -1152921504606846976n,
@@ -2795,8 +2795,8 @@ const _kimBase64StringByBigIntMap = new Map([[
     _numberIterable = _kimBase64StringByNumberMap.keys().toArray(),
     _numberIterableKimBase64String = _Buffer.concat(_kimBase64StringByNumberMap.values().map(base64String => _Buffer.from(base64String, 'base64')).toArray()).toString('base64');
 
-_mocha.describe('kimEncoding', () => {
-    _mocha.it('should export an object with a public interface', () => {
+_test.describe('kimEncoding', () => {
+    _test.it('should export an object with a public interface', () => {
         _chai.expect(_kimEncoding).to.be.an('object');
         _chai.expect(_kimEncoding).to.have.property('decodeBigInt').that.is.a('function');
         _chai.expect(_kimEncoding).to.have.property('decodeBigIntArray').that.is.a('function');
@@ -2810,7 +2810,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(_kimEncoding).to.have.property('encodeString').that.is.a('function');
     });
 
-    _mocha.it('should encode bigInts', () => {
+    _test.it('should encode bigInts', () => {
         for (const [
             value,
             base64String
@@ -2822,14 +2822,14 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should encode bigInt iterables', () => {
+    _test.it('should encode bigInt iterables', () => {
         const result = _kimEncoding.encodeIterable(_bigIntIterable);
 
         _chai.expect(result).to.be.a('uint8array');
         _chai.expect(_Buffer.from(result).toString('base64')).to.equal(_bigIntIterableKimBase64String);
     });
 
-    _mocha.it('should encode numbers', () => {
+    _test.it('should encode numbers', () => {
         for (const [
             value,
             base64String
@@ -2841,14 +2841,14 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should encode number iterables', () => {
+    _test.it('should encode number iterables', () => {
         const result = _kimEncoding.encodeIterable(_numberIterable);
 
         _chai.expect(result).to.be.a('uint8array');
         _chai.expect(_Buffer.from(result).toString('base64')).to.equal(_numberIterableKimBase64String);
     });
 
-    _mocha.it('should encode strings', () => {
+    _test.it('should encode strings', () => {
         for (const [
             value,
             base64String
@@ -2860,7 +2860,7 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should encode properly based on input type', () => {
+    _test.it('should encode properly based on input type', () => {
         {
             const result = _kimEncoding.encode(153n);
 
@@ -2933,7 +2933,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(thrown).to.be.true;
     });
 
-    _mocha.it('should fail to encode a non-integer', () => {
+    _test.it('should fail to encode a non-integer', () => {
         let thrownCount = 0;
 
         try {
@@ -2945,7 +2945,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(thrownCount).to.equal(1);
     });
 
-    _mocha.it('should fail to encode an invalid typed iterable item', () => {
+    _test.it('should fail to encode an invalid typed iterable item', () => {
         let thrownCount = 0;
 
         try {
@@ -2961,7 +2961,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(thrownCount).to.equal(1);
     });
 
-    _mocha.it('should decode bigInts', () => {
+    _test.it('should decode bigInts', () => {
         for (const [
             value,
             base64String
@@ -2973,14 +2973,14 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should decode bigInt arrays', () => {
+    _test.it('should decode bigInt arrays', () => {
         const result = _kimEncoding.decodeBigIntArray(_Buffer.from(_bigIntIterableKimBase64String, 'base64'));
 
         _chai.expect(result).to.be.an('array');
         _chai.expect(result).to.deep.equal(_bigIntIterable);
     });
 
-    _mocha.it('should decode numbers', () => {
+    _test.it('should decode numbers', () => {
         for (const [
             value,
             base64String
@@ -2992,14 +2992,14 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should decode number arrays', () => {
+    _test.it('should decode number arrays', () => {
         const result = _kimEncoding.decodeNumberArray(_Buffer.from(_numberIterableKimBase64String, 'base64'));
 
         _chai.expect(result).to.be.an('array');
         _chai.expect(result).to.deep.equal(_numberIterable);
     });
 
-    _mocha.it('should decode strings', () => {
+    _test.it('should decode strings', () => {
         for (const [
             value,
             base64String
@@ -3011,7 +3011,7 @@ _mocha.describe('kimEncoding', () => {
         }
     });
 
-    _mocha.it('should be able to decode empty data', () => {
+    _test.it('should be able to decode empty data', () => {
         const emptyData = new Uint8Array();
 
         _chai.expect(_kimEncoding.decodeBigInt(emptyData)).to.equal(0n);
@@ -3021,7 +3021,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(_kimEncoding.decodeString(emptyData)).to.equal('');
     });
 
-    _mocha.it('should be able to decode from a variety of formats', () => {
+    _test.it('should be able to decode from a variety of formats', () => {
         _chai.expect(_kimEncoding.decodeBigInt(new Uint8Array([
             129,
             25
@@ -3040,7 +3040,7 @@ _mocha.describe('kimEncoding', () => {
         ])).to.equal(153n);
     });
 
-    _mocha.it('should fail to decode invalid negative encodings', () => {
+    _test.it('should fail to decode invalid negative encodings', () => {
         const invalidNegativeEncodings = [
             new Uint8Array([
                 128
@@ -3068,7 +3068,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(thrownCount).to.equal(invalidNegativeEncodings.length);
     });
 
-    _mocha.it('should fail to decode incomplete encodings', () => {
+    _test.it('should fail to decode incomplete encodings', () => {
         let thrownCount = 0;
 
         try {
@@ -3090,7 +3090,7 @@ _mocha.describe('kimEncoding', () => {
         _chai.expect(thrownCount).to.equal(2);
     });
 
-    _mocha.it('should fail to decode numbers that are too big', () => {
+    _test.it('should fail to decode numbers that are too big', () => {
         let thrownCount = 0;
 
         try {
