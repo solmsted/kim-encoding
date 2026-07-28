@@ -2,16 +2,15 @@
     "author": "Steven Olmsted <steven.olm@gmail.com>",
     "bugs": "https://github.com/solmsted/kim-encoding/issues",
     "dependencies": {
-        "isotropic-error": "~0.13.1"
+        "isotropic-error": "~0.14.0"
     },
     "description": "Kim is a very simple encoding that delivers 7 bits per byte",
     "devDependencies": {
-        "eslint": "~9.8.0",
-        "isotropic-dev-dependencies": "~0.3.1"
+        "isotropic-dev-dependencies": "~0.4.0"
     },
     "engines": {
-        "node": "^22.5.1",
-        "npm": "^10.8.2"
+        "node": "^26.5.0",
+        "npm": "^11.17.0"
     },
     "files": [
         "lib"
@@ -43,13 +42,13 @@
     "name": "kim-encoding",
     "repository": "github:solmsted/kim-encoding",
     "scripts": {
-        "lint": "eslint lib test",
-        "postprepare": "node ./node_modules/isotropic-dev-dependencies/lib/install-git-hooks.js",
-        "posttest": "[ -z \"$npm_config_coverage\" ] || c8 -c ./node_modules/isotropic-dev-dependencies/config/c8.json check-coverage",
-        "prepublishOnly": "npm test --coverage",
+        "lint": "eslint eslint.config.js lib test",
+        "posttest": "c8 -c ./node_modules/isotropic-dev-dependencies/config/c8.json check-coverage",
+        "prepare": "node ./node_modules/isotropic-dev-dependencies/lib/install-git-hooks.js",
+        "prepublishOnly": "npm test",
         "pretest": "npm run lint",
-        "test": "cross-env BABEL_ENV=test c8 -c ./node_modules/isotropic-dev-dependencies/config/c8.json mocha --import=isotropic-dev-dependencies/lib/register-babel-loader.js"
+        "test": "c8 -c ./node_modules/isotropic-dev-dependencies/config/c8.json node --test"
     },
     "type": "module",
-    "version": "1.0.0"
+    "version": "2.0.0"
 }
