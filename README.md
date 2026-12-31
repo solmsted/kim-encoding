@@ -118,7 +118,9 @@ The decoding functions accept:
 - `Buffer` (a `Uint8Array` subclass, also used without copying)
 - Any other `ArrayBuffer` view, such as `DataView` or `Int8Array`, which is reinterpreted as bytes over the same memory
 - `ArrayBuffer` and `SharedArrayBuffer`
-- Arrays and array-likes of byte values
+- Arrays, array-likes, and iterables of byte values, each an integer from 0 through 255
+
+Anything else throws a `TypeError`.
 
 A `Uint8Array` created with `subarray` is honored, so a value can be decoded out of the middle of a larger buffer without copying it first.
 
@@ -134,6 +136,8 @@ Every error is an [isotropic-error](https://github.com/ibi-group/isotropic-error
 | `TypeError` | Value must be a bigint, number, or string |
 | `TypeError` | Number value must be an integer |
 | `TypeError` | Iterable value must be a bigint or number |
+| `TypeError` | Data must be an array buffer, an array buffer view, or an array of bytes |
+| `TypeError` | Byte must be an integer from 0 through 255 |
 | `SyntaxError` | Incomplete Kim sequence |
 | `SyntaxError` | Invalid negative Kim encoding |
 | `SyntaxError` | Invalid Kim character encoding |
@@ -260,7 +264,7 @@ Kim encoding uses a variable-length scheme where:
 - Negative numbers are prefixed with a `0x80` byte representing the minus sign
 - Strings are encoded one Unicode code point at a time, each code point encoded as an integer
 
-Because a code point never exceeds `U+10FFFF`, a character occupies at most three bytes. Integers have no such limit; `encodeBigInt` will encode a value of any size.
+Because a code point never exceeds `U+10FFFF`, a character occupies at most three bytes. Integers have no such limit; `encodeBigInt` will encode a value of any size, in time proportional to its length.
 
 ## Validation and Canonical Form
 
@@ -269,9 +273,17 @@ The decoders accept only canonical encodings, so a given value has exactly one v
 - A leading `0x80` marks a negative number and must not be followed by `0x80` or by `0x00`, per the specification. Both would be aliases for values that are already representable another way.
 - Within a string, no character may begin with `0x80`. That byte contributes seven zero bits, so it could only ever produce an overlong alias of a shorter encoding.
 - Within a string, no character may occupy more than three bytes, and no character may exceed `U+10FFFF`.
+- Within a string, a surrogate pair must be encoded as the single character it represents. Encoding its two halves separately would be an alias of the same string.
 - A sequence whose final byte still has the continuation bit set is truncated and is rejected rather than silently completed.
 
-Unpaired surrogates are permitted. JavaScript strings are sequences of UTF-16 code units and may legitimately contain them, so `decodeString(encodeString(value))` returns `value` for every possible JavaScript string.
+Surrogates that aren't part of a pair are permitted. JavaScript strings are sequences of UTF-16 code units and may legitimately contain them, so `decodeString(encodeString(value))` returns `value` for every possible JavaScript string.
+
+## Migrating from 2.x
+
+Everything the encoders produce still decodes to the same value. The decoders reject two kinds of input that used to give a misleading result.
+
+- `decodeString` now throws `Invalid Kim character encoding` when the two halves of a surrogate pair were encoded separately. Previously these bytes decoded to the same string as the canonical encoding, so a string had more than one valid encoding.
+- Every decoder now throws a `TypeError` for input that isn't bytes. Previously `decodeNumber(1)` returned `0`, `decodeString('hello')` returned an empty string, and values in an array wrapped around at 256.
 
 ## Migrating from 1.x
 
