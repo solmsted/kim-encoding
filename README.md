@@ -1,5 +1,10 @@
 # kim-encoding
 
+[![npm version](https://img.shields.io/npm/v/kim-encoding.svg)](https://www.npmjs.com/package/kim-encoding)
+[![License](https://img.shields.io/npm/l/kim-encoding.svg)](https://github.com/solmsted/kim-encoding/blob/main/LICENSE.md)
+![](https://img.shields.io/badge/tests-passing-brightgreen.svg)
+![](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)
+
 A JavaScript implementation of Douglas Crockford's Kim encoding specification - a simple and efficient encoding that delivers 7 bits per byte.
 
 ## About Kim Encoding

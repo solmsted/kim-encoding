@@ -2,15 +2,15 @@
     "author": "Steven Olmsted <steven.olm@gmail.com>",
     "bugs": "https://github.com/solmsted/kim-encoding/issues",
     "dependencies": {
-        "isotropic-error": "~0.14.0"
+        "isotropic-error": "~0.15.0"
     },
     "description": "Kim is a very simple encoding that delivers 7 bits per byte",
     "devDependencies": {
-        "isotropic-dev-dependencies": "~0.4.0"
+        "isotropic-dev-dependencies": "~0.6.0"
     },
     "engines": {
-        "node": "^26.5.0",
-        "npm": "^11.17.0"
+        "node": "^26.15.1",
+        "npm": "^11.21.3"
     },
     "files": [
         "lib"
@@ -40,9 +40,12 @@
     "license": "Zlib",
     "main": "lib/kim-encoding.js",
     "name": "kim-encoding",
-    "repository": "github:solmsted/kim-encoding",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/solmsted/kim-encoding.git"
+    },
     "scripts": {
-        "lint": "eslint eslint.config.js lib test",
+        "lint": "eslint eslint.config.js lib package.json test",
         "posttest": "c8 -c ./node_modules/isotropic-dev-dependencies/config/c8.json check-coverage",
         "prepare": "node ./node_modules/isotropic-dev-dependencies/lib/install-git-hooks.js",
         "prepublishOnly": "npm test",
