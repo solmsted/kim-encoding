@@ -4,6 +4,7 @@ import {
 import _chai from 'isotropic-dev-dependencies/lib/chai.js';
 import _kimEncoding from '../lib/kim-encoding.js';
 import _test from 'node:test';
+import _vm from 'node:vm';
 
 const _concatenate = uint8Arrays => {
         const uint8Array = new Uint8Array(uint8Arrays.reduce((byteLength, item) => byteLength + item.length, 0));
@@ -2971,6 +2972,68 @@ _test.describe('kimEncoding', () => {
         }
     });
 
+    _test.it('should encode and decode bigInts of every length', () => {
+        // An independent encoder that follows the specification one group at a time
+        const encode = value => {
+            const bytes = [];
+
+            let magnitude = value < 0n ?
+                -value :
+                value;
+
+            do {
+                bytes.unshift(Number(magnitude & 127n) | (
+                    bytes.length ?
+                        128 :
+                        0
+                ));
+                magnitude >>= 7n;
+            } while (magnitude > 0n);
+
+            if (value < 0n) {
+                bytes.unshift(128);
+            }
+
+            return bytes;
+        };
+
+        for (let bitLength = 0n; bitLength <= 300n; bitLength += 1n) {
+            for (const magnitude of [
+                2n ** bitLength - 1n,
+                2n ** bitLength,
+                2n ** bitLength + 1n,
+                2n ** bitLength * 5n / 3n
+            ]) {
+                for (const value of [
+                    magnitude,
+                    -magnitude
+                ]) {
+                    const result = _kimEncoding.encodeBigInt(value);
+
+                    _chai.expect(Array.from(result)).to.deep.equal(encode(value));
+                    _chai.expect(_kimEncoding.encodedByteLength(value)).to.equal(result.length);
+                    _chai.expect(_kimEncoding.decodeBigInt(result)).to.equal(value);
+                }
+            }
+        }
+    });
+
+    _test.it('should encode and decode very large bigInts', () => {
+        // This would take several minutes if the time weren't proportional to the length
+        const value = 2n ** 8000000n + 2n ** 4000000n + 1n;
+
+        for (const item of [
+            value,
+            -value
+        ]) {
+            const result = _kimEncoding.encodeBigInt(item);
+
+            _chai.expect(_kimEncoding.encodedByteLength(item)).to.equal(result.length);
+            _chai.expect(_kimEncoding.decodeBigInt(result) === item).to.be.true;
+            _expectThrow(() => _kimEncoding.decodeNumber(result), 'RangeError', 'Value is outside safe integer range');
+        }
+    });
+
     _test.it('should reject values that cannot be encoded', () => {
         _expectThrow(() => _kimEncoding.encode(true), 'TypeError', 'Value must be a bigint, number, string, or iterable');
         _expectThrow(() => _kimEncoding.encode(null), 'TypeError', 'Value must be a bigint, number, string, or iterable');
@@ -3150,6 +3213,76 @@ _test.describe('kimEncoding', () => {
         ]).subarray(2))).to.equal(153n);
     });
 
+    _test.it('should be able to decode from every kind of buffer and collection of bytes', () => {
+        const bytes = [
+                129,
+                25
+            ],
+            sharedArrayBuffer = new SharedArrayBuffer(2);
+
+        new Uint8Array(sharedArrayBuffer).set(bytes);
+
+        _chai.expect(_kimEncoding.decodeNumber(sharedArrayBuffer)).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumber(new Set(bytes))).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumber({
+            0: 129,
+            1: 25,
+            length: 2
+        })).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumber(_vm.runInNewContext('new Uint8Array([129, 25])'))).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumber(_vm.runInNewContext('new Uint8Array([129, 25]).buffer'))).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumber(_vm.runInNewContext('[129, 25]'))).to.equal(153);
+        _chai.expect(_kimEncoding.decodeNumberArray([])).to.deep.equal([]);
+        _chai.expect(_kimEncoding.decodeNumberArray(new ArrayBuffer())).to.deep.equal([]);
+    });
+
+    _test.it('should fail to decode anything that is not bytes', () => {
+        for (const value of [
+            void null,
+            null,
+            true,
+            1,
+            1n,
+            'hello',
+            {},
+            Symbol('symbol'),
+            () => [
+                1
+            ]
+        ]) {
+            for (const functionName of [
+                'decodeBigInt',
+                'decodeBigIntArray',
+                'decodeBigIntAt',
+                'decodeNumber',
+                'decodeNumberArray',
+                'decodeNumberAt',
+                'decodeString'
+            ]) {
+                _expectThrow(() => _kimEncoding[functionName](value), 'TypeError', 'Data must be an array buffer, an array buffer view, or an array of bytes');
+            }
+
+            _expectThrow(() => _kimEncoding.decodeBigIntIterable(value).next(), 'TypeError', 'Data must be an array buffer, an array buffer view, or an array of bytes');
+            _expectThrow(() => _kimEncoding.decodeNumberIterable(value).next(), 'TypeError', 'Data must be an array buffer, an array buffer view, or an array of bytes');
+        }
+
+        for (const byte of [
+            -1,
+            256,
+            1.5,
+            NaN,
+            1n,
+            '1',
+            null,
+            void null
+        ]) {
+            _expectThrow(() => _kimEncoding.decodeNumberArray([
+                1,
+                byte
+            ]), 'TypeError', 'Byte must be an integer from 0 through 255');
+        }
+    });
+
     _test.it('should fail to decode invalid negative encodings', () => {
         for (const bytes of [[
             128
@@ -3252,6 +3385,63 @@ _test.describe('kimEncoding', () => {
         ])), 'RangeError', 'Value is not a valid code point');
 
         _chai.expect(_kimEncoding.decodeString(_kimEncoding.encodeNumber(1114111))).to.equal(String.fromCodePoint(1114111));
+    });
+
+    _test.it('should fail to decode a surrogate pair that was encoded as two characters', () => {
+        const leading = _kimEncoding.encodeString('\uD83D'),
+            trailing = _kimEncoding.encodeString('\uDE00');
+
+        _expectThrow(() => _kimEncoding.decodeString(_concatenate([
+            leading,
+            trailing
+        ])), 'SyntaxError', 'Invalid Kim character encoding');
+
+        // The two halves may be decoded in separate chunks
+        for (const length of [
+            4094,
+            4095,
+            4096,
+            4097
+        ]) {
+            _expectThrow(() => _kimEncoding.decodeString(_concatenate([
+                _kimEncoding.encodeString('a'.repeat(length)),
+                leading,
+                trailing
+            ])), 'SyntaxError', 'Invalid Kim character encoding');
+
+            {
+                const string = `${'a'.repeat(length)}\uD83D\uDE00`;
+
+                _chai.expect(_kimEncoding.decodeString(_kimEncoding.encodeString(string))).to.equal(string);
+            }
+        }
+
+        // Surrogates that don't make a pair are still permitted
+        for (const [
+            string,
+            uint8Arrays
+        ] of [[
+                '\uDE00\uD83D',
+                [
+                    trailing,
+                    leading
+                ]
+            ], [
+                '\uD83D\uD83D',
+                [
+                    leading,
+                    leading
+                ]
+            ], [
+                '\uD83Da\uDE00',
+                [
+                    leading,
+                    _kimEncoding.encodeString('a'),
+                    trailing
+                ]
+            ]]) {
+            _chai.expect(_kimEncoding.decodeString(_concatenate(uint8Arrays))).to.equal(string);
+        }
     });
 
     _test.it('should round trip every fixture through every entry point', () => {
